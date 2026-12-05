@@ -1,6 +1,6 @@
 ---
 name: reverse-edit
-description: Reverse-engineer any video edit (reel, ad, launch film, motion graphic, explainer) into a frame-exact, measured spec that can be rebuilt in code (HyperFrames, Remotion, GSAP/CSS, After Effects) - cuts and transitions, shot lengths, pace numbers, camera moves, ease curves as GSAP/CSS names, captions and their switching rules, sound sync - then prove the rebuild with the same measurer. Use when someone shares a reference video and says "break this down", "how was this made", "copy this style", "match this edit", "reverse engineer", "what easing is this", or before building any video from a reference.
+description: Reverse-engineer any video edit (reel, ad, launch film, motion graphic, explainer) into a frame-exact, measured spec that can be rebuilt in code (HyperFrames, Remotion, GSAP/CSS, After Effects) - cuts and transitions, shot lengths, pace numbers, camera moves, ease curves as GSAP/CSS names, captions and their switching rules, sound sync - then prove the rebuild with the same measurer. Two modes: clone (remake the edit) or learn (extract its style as rules for new work). Use when someone shares a reference video and says "break this down", "how was this made", "copy this style", "match this edit", "reverse engineer", "what easing is this", or before building any video from a reference.
 ---
 
 # reverse-edit
@@ -10,6 +10,18 @@ every number in it is **measured** (counted by a script), **estimated** (inferre
 (read from frames by eye) or **not recoverable**. Nothing is a guess dressed as a fact.
 
 Needs: Python 3.9+, `numpy`, `opencv-python`; `ffmpeg` on PATH (or `FFMPEG=...`) for sound. No GPU, no API, no account.
+
+## Two modes - pick one per reference (ask the user when it is not clear)
+
+| | **Clone** - remake this video | **Learn** - take its style into new work |
+|---|---|---|
+| goal | the same edit, frame for frame | the reference's language, a new idea |
+| passes | 1 - 2 - 3 - 4 (SPEC.md, rebuild) | 1 - 2 - 3, then STYLE.md (`references/style.md`) |
+| output | shot list, every change, every move with frames | move vocabulary with measured eases + durations, switching conditions (when / when not), pace ranges, sound habits, signature + once-per-video tricks, what it avoids - no shot list, no scene order |
+| proof | `compare.py REF REBUILD` >= 90/100 | `compare.py REF NEW --style` + `pops.py`; never the timing score |
+| several references | clone one at a time | measure each; the spread of their numbers is the allowed range, mixing their moves is the point |
+
+Both modes measure the same way - only what gets written down and how the result is proven differ.
 
 ## The four passes
 
@@ -95,7 +107,8 @@ python scripts/pops.py REBUILD.mp4                       # anything that appears
 - `scripts/curve.py` - ease / keyframe fitting for one move
 - `scripts/compare.py` - prove a rebuild (timing score or style check)
 - `scripts/pops.py` - single-frame pop check
-- `references/spec.md` - the SPEC.md template with every field
+- `references/spec.md` - the SPEC.md template with every field (clone mode)
+- `references/style.md` - the STYLE.md template: rules + vocabulary, no shot list (learn mode)
 - `references/numbers.md` - typical numbers (durations, eases, staggers, pace) to sanity-check readings
 - `references/tools.md` - optional heavier tools (shot detection, OCR, stems, point tracking, element masks) with
   licences, and when each beats the built-in scripts
