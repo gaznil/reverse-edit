@@ -1,0 +1,101 @@
+---
+name: reverse-edit
+description: Reverse-engineer any video edit (reel, ad, launch film, motion graphic, explainer) into a frame-exact, measured spec that can be rebuilt in code (HyperFrames, Remotion, GSAP/CSS, After Effects) - cuts and transitions, shot lengths, pace numbers, camera moves, ease curves as GSAP/CSS names, captions and their switching rules, sound sync - then prove the rebuild with the same measurer. Use when someone shares a reference video and says "break this down", "how was this made", "copy this style", "match this edit", "reverse engineer", "what easing is this", or before building any video from a reference.
+---
+
+# reverse-edit
+
+Measure first, describe second, rebuild third, prove last. A breakdown is only as good as the evidence under each line:
+every number in it is **measured** (counted by a script), **estimated** (inferred, confirmed on a strip), **seen**
+(read from frames by eye) or **not recoverable**. Nothing is a guess dressed as a fact.
+
+Needs: Python 3.9+, `numpy`, `opencv-python`; `ffmpeg` on PATH (or `FFMPEG=...`) for sound. No GPU, no API, no account.
+
+## The four passes
+
+### Pass 1 - Measure (2 minutes, do it before looking closely)
+
+```bash
+python scripts/breakdown.py REF.mp4            # -> REF_breakdown/measured.md, measured.json, sheets/
+```
+
+It writes frame-exact changes (hard cuts, soft transitions, brightness flips/flashes/dips), shot lengths, the
+reference numbers (changes/min, shot-length CV, still share, builds per shot, bursts, hook-vs-body cut rate,
+longest still), an energy map (1 char = 1/12 s), camera per shot (pan %w/s, zoom x, roll, shake, parallax hint),
+palette + brightness per shot, sound onsets and whether changes land on sound more than chance would.
+Sheets: `hook.jpg` (first 3 s at 0.25 s steps), `shots.jpg` (one frame per shot), `strip_NN.jpg` (14 consecutive
+frames round every change).
+
+Read `measured.md` top to bottom. Note the recompression state: a phone/Instagram copy -> say "about" on fine numbers.
+
+### Pass 2 - Read the evidence
+
+Open `hook.jpg`, `shots.jpg`, then EVERY strip. Rules that stop the classic mistakes:
+
+- **Motion is judged only from consecutive frames** (strips, curve.py). A one-frame-per-shot sheet is never motion evidence.
+- **At every change answer four things:** where the new thing comes from and how; what changes during it; how the old
+  thing leaves; the edge type (hard, soft, masked, morph, flash). Describe shapes from the strip, not from a label.
+- **Carry:** name what survives the boundary and keeps moving into the next shot. Nothing survives = a slide change.
+- **Coupled changes:** what moves WITH the hero (shadow, blur, neighbours making room) and what deliberately does NOT move.
+- **What is each element FOR:** proof, emphasis, navigation, pacing, humour, authority. No purpose = do not rebuild it.
+- **Is anything else moving?** Small, faint and brief things get missed; scan the strip edges and the background.
+- **Switching condition:** when the reference uses two treatments of the same thing (two caption styles, centred vs
+  arced text, colour vs mono), find the rule that predicts every instance. **The condition is the style.** Test the
+  rule against every instance before writing it down.
+- **Once-per-video tricks** and the **signature move:** flag them. A once-per-video trick used twice reads as template.
+- **What the reference avoids** is part of its style (no shake, no stock whooshes, never two moves at once...).
+
+### Pass 3 - Measure every big move
+
+For each move with >= 1.2x scale or >= 10% frame travel, and every move that defines the feel:
+
+```bash
+python scripts/curve.py REF.mp4 --from 120 --to 150 --roi x,y,w,h --prop y      # x | y | scale | rotate | opacity
+python scripts/curve.py --values 0,3,11,24,...                                    # numbers you read off frames
+```
+
+It returns start/end frame, duration, t10/t50/t90, overshoot, the shape by the midpoint rule, the 3 closest GSAP eases
+with CSS cubic-bezier, and a free bezier fit. **Two estimators must agree** (named-ease fit + midpoint rule); if they
+do not, write the keyframes (frame -> value at start, speed peak, end) and mark the ease "not recoverable". Never average
+two disagreeing numbers. Store frames, not seconds: duration = (last - first + 1) / fps.
+
+Camera: trust `breakdown.py`'s per-shot numbers only after checking the strip. Zoom (no parallax) and push-in (near and
+far move at different speeds) look alike in stills; the parallax hint and the strip decide. Never ask a vision model for
+camera motion or timing - they cannot tell zoom from dolly and cannot count frames.
+
+Sound: the onset list gives the frames; `changes landing on a sound` is only meaningful next to its chance rate. Write
+which clock leads (voice, music or picture) and by how many frames sound leads picture.
+
+### Pass 4 - Write the spec, rebuild, prove
+
+Write `SPEC.md` with the template in `references/spec.md`: reference numbers, per-shot table, per-move rows, switching
+conditions, carries, sound map, signature + once-per-video flags, what it avoids, feasibility (what code can build, what
+needs real footage or screen recordings).
+
+Rebuild, then prove it with the same measurer:
+
+```bash
+python scripts/compare.py REF.mp4 REBUILD.mp4            # same timing: score /100 + frame-exact fixes
+python scripts/compare.py REF.mp4 NEW_EDIT.mp4 --style   # new script in the same style: style numbers pass/fail
+python scripts/pops.py REBUILD.mp4                       # anything that appears/vanishes with no in-between frames
+```
+
+- A **copy** must score >= 90 and fix every listed frame offset > 3 f.
+- A **new edit in the reference's style** must pass `--style` (pace, CV, still share, builds, hook rate, sound sync)
+  and must NOT copy the reference's cuts or scenes: *a reference's cuts are not its style; keep its language, change
+  its idea.* Match its light (brightness curve, contrast), not its exact hues.
+- `pops.py` must show no unplanned POP lines.
+- Then a **fresh reviewer** (a new agent or person who did not build it) checks it against the strips, default reject.
+- Fix order: layout, then type, then colour, then motion. Two failed fixes on one issue -> change the approach once,
+  then log it and move on.
+
+## Files
+
+- `scripts/breakdown.py` - pass 1, all measured numbers + sheets
+- `scripts/curve.py` - ease / keyframe fitting for one move
+- `scripts/compare.py` - prove a rebuild (timing score or style check)
+- `scripts/pops.py` - single-frame pop check
+- `references/spec.md` - the SPEC.md template with every field
+- `references/numbers.md` - typical numbers (durations, eases, staggers, pace) to sanity-check readings
+- `references/tools.md` - optional heavier tools (shot detection, OCR, stems, point tracking, element masks) with
+  licences, and when each beats the built-in scripts
