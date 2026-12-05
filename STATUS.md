@@ -33,8 +33,8 @@ Known: soft-change detector is heuristic (verify on strips); curve.py tracking =
 ## NEXT
 1. Motion: remaining misses = moves hidden by fades (exits), flat backgrounds under a camera move (camera not measurable from
    pixels), scale+fade. Ideas: track the fade and the move jointly as one tween; detect "camera unknown" and say so per property.
-2. Optional hook (needs his yes - settings change): UserPromptSubmit hook that sees a video file/link + ref words and injects
-   "run reverse-edit breakdown first". Script not written yet.
+2. DONE: hooks/ref_trigger.py is registered as a UserPromptSubmit hook in the owner's user settings (video file/link + ref
+   word -> "run reverse-edit first"). Anyone can register it the same way (see the script's docstring).
 3. Fold in the learn-mode lessons below (--stem no_vocals.wav for sound sync).
 
 Constraints: CPU laptop (Iris Xe, no GPU), Python 3.14 (heavy wheels may need a 3.11/3.12 venv), MIT-compatible only,
