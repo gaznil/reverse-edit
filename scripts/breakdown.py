@@ -211,7 +211,14 @@ def main():
     n = len(greys)
     info["frames"] = n
     d, hd = frame_diffs(greys, hists)
-    dn = d * (30.0 / fps)          # motion per 1/30 s: still / energy thresholds mean the same at any fps
+    # motion per 1/30 s, so still / energy thresholds mean the same at any fps: compare frames 1/30 s apart.
+    # (was d * 30/fps: that HALVED motion at 60 fps - a 60 fps rebuild read 81% still when it was 10%. Fixed 5 Dec 2026.)
+    st = max(1, int(round(fps / 30.0)))
+    if st > 1:
+        g = greys.astype(np.int16)
+        dn = np.concatenate([np.zeros(st), np.abs(g[st:] - g[:-st]).mean(axis=(1, 2))])
+    else:
+        dn = d * (30.0 / fps)
     # shots.py v2: motion-compensated, kinds tested by models; beat TransNetV2 on the bench (bench/RESULTS.md)
     det = shots_v2.detect(v)["transitions"]
     changes = [((e["cut"] if e.get("cut") is not None else (e["a"] + e["b"] + 1) // 2),
