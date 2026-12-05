@@ -3,3 +3,6 @@ __pycache__/
 *.mp4
 *.mov
 *.wav
+bench/data/
+bench/_rivals/
+bench/data_holdout/

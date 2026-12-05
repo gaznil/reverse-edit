@@ -7,27 +7,44 @@ sound sync vs chance (now strongest 30% of onsets + true coverage chance), cut +
 fps-dependent thresholds (motion normalised to 1/30 s, soft windows in seconds), camera drift (impossible jumps dropped).
 Known: soft-change detector is heuristic (verify on strips); curve.py tracking = template match / ORB only.
 
-## NEXT: beat REM (per-element motion) and TransNetV2 (shot boundaries) - PROVEN by a benchmark, not claimed
-1. **Ground-truth benchmark first** (`bench/`): generate test videos with KNOWN answers - GSAP/HTML or OpenCV-rendered
-   elements with known eases (power1-4, expo, back, sine; in/out/inOut), known stagger, opacity + scale + x/y,
-   on flat AND busy/photo backgrounds, with a known camera move on top; plus edits with known hard cuts,
-   dissolves (6-30 f), wipes, flashes, invert cuts, zoom transitions, morphs. Re-encode a copy at Instagram-like
-   quality. `bench/score.py` = accuracy per task (cut F1 within +-1 f, transition type accuracy, ease name hit rate,
-   duration error in frames, overshoot error).
-2. **Beat REM** (MIT; github.com/sidart10/rem - its edge = per-element masks via SAM 3 cloud + camera removal):
-   - remove camera motion first (global RANSAC on background features, warp frames to stabilise);
-   - per-element masks locally on CPU: GrabCut / colour+motion segmentation seeded from ROI; optional SAM2-tiny or
-     EfficientTAM ONNX on CPU (check licences) - no paid API;
-   - track with DIS optical flow + KLT inside the mask -> per-frame x, y, scale, rotation, opacity;
-   - fit each property separately (current 2-estimator fitter), detect stagger across several elements;
-   - `--all-elements` auto mode: find every moving element in a window, report each;
-   - re-measure the rebuild per claim (pass/fail per element), like REM.
-   Try running REM itself on the bench (macOS-tested; may fail on Windows - log the result either way).
-3. **Beat TransNetV2** (MIT?; neural shot detector, strong on dissolves): ensemble - optional TransNetV2 ONNX on CPU +
-   our detector + DIS-flow/edge-change features; our transition-KIND classifier on top (TransNetV2 gives no kind).
-   Score both on the bench + one public set if small (e.g. a few BBC Planet Earth / ClipShots clips).
-4. Update COMPARISON.md ONLY with bench numbers. If something does not beat them, say so in the table.
-5. Commit + push (public repo; his yes for this repo was given 5 Dec in chat).
+## Done 5 Dec 2026 (session 2): benchmark + v2 tools + wired to run by itself
+- `bench/make_bench.py` makes videos with KNOWN answers (54 motion clips: 18 eases x x/y/scale/rotate/opacity, flat/busy,
+  no camera/pan/push; 12 edits with hard, punch-in, invert, dissolve, wipe, flash, dip, zoom + fast pans, fly-ins, flicker),
+  clean + Instagram-quality copies. Held-out set: `--out bench/data_holdout --seed 99 --motion 0`. Data is git-ignored (regenerate).
+- `bench/score_shots.py` (vs TransNetV2 PyTorch on CPU + our old v1) and `bench/score_motion.py` (vs REM's own fitter fed
+  PERFECT data = REM's ceiling, REM's fitter on our tracks, old curve.py). Frozen old code: bench/breakdown_v1.py, curve_v1.py.
+- `scripts/shots.py` v2 (now inside breakdown.py): motion-compensated residual (phase-correlation pre-shift + DIS flow),
+  2-pair confirm, coverage gate, punch-in by ECC zoom test, light events (incl. 1-frame black), invert, zoom, soft runs with
+  dissolve/wipe model test, pans dropped. RESULT (ig quality): F1 0.92 vs TransNetV2 0.78 (held-out 0.92 vs 0.78), exact-frame
+  hard cuts 51/53 vs 42/53 (held-out 37/39 vs 30/39), kinds named 89% (TransNetV2 none), soft timing 1.9 vs 4.9 f off, 3-4x faster.
+  Real reels checked by eye (agency ref, preset-learn ref1): all cuts found incl. a cut through 1 black frame + a reframe cut.
+- `scripts/element.py` (pass 3, replaces curve.py tracking): camera registered straight to the reference frame (SIFT, element
+  excluded), ECC tracking, opacity from a clean plate, faint frames found on the plate-subtracted frame (outward walk),
+  fit_v2 in curve.py (sub-frame start/end, all GSAP families + back(s), BIC gap, solves only the hidden level, fade-coupled side).
+  RESULT (ig, after the faint-frame fix): 52.6% of curves visually identical (<5% error), ease name exact 48.7%, start/end
+  error 2.5 f; old curve.py 9%; REM fed perfect data 71.8% / 71.8% / 1.0 f. Faint fix moved 51.3 -> 52.6 only: REM NOT beaten.
+  Re-run after the fix: see bench/RESULTS.md.
+- REM itself: needs a paid fal key for masks on others' video; its self-test fails on Windows (spawns `ffmpeg` by name,
+  WinError 2). uv venvs are blocked by App Control (known, machine.md) - torch/scipy/transnetv2-pytorch went into system Python 3.14.
+- WIRED (in our private prompt workflow): its step 2b measures every ref video first + every Prompt B ends with the proof;
+  kit `reel.py ref <reel> REF.mp4` measures refs into reel.json; `reel.py final` runs pops + style check vs every ref by itself
+  -> out/proof.txt; AGENTS.md + kit README + motion-library updated; reverse-edit SKILL.md description says "use AUTOMATICALLY".
+
+## NEXT
+1. Motion: remaining misses = moves hidden by fades (exits), flat backgrounds under a camera move (camera not measurable from
+   pixels), scale+fade. Ideas: track the fade and the move jointly as one tween; detect "camera unknown" and say so per property.
+2. Optional hook (needs his yes - settings change): UserPromptSubmit hook that sees a video file/link + ref words and injects
+   "run reverse-edit breakdown first". Script not written yet.
+3. Fold in the learn-mode lessons below (--stem no_vocals.wav for sound sync).
 
 Constraints: CPU laptop (Iris Xe, no GPU), Python 3.14 (heavy wheels may need a 3.11/3.12 venv), MIT-compatible only,
 non-commercial models = ideas only. Keep the repo public-safe (no private names/paths).
+
+## Lessons from a 3-ref learn-mode run (5 Dec 2026) - fold into the scripts
+- Sound sync on the FULL mix said "not proven" on 2 of 3 refs; on a Demucs no-vocals stem it is clearly real (87% vs 57% chance,
+  83% vs 56%, 62% vs 47%). Add a `--stem no_vocals.wav` option to breakdown.py (spectral flux, strongest 30%, +-3 f, same chance rule).
+- False positives: a letter-spacing settle and slow pushes on a white ground get flagged as soft changes. Keep "open the strip" mandatory
+  for every soft change.
+- curve.py --prop scale cannot follow a ~4x zoom (correctly says not recoverable). Fallback that worked: 8 keyframes read by eye (face
+  width) -> interpolate -> curve.py --values; both estimators agreed (power2.out). Consider a face/body-size tracker.
+- Windows: if ffmpeg on PATH is a shell wrapper, Python subprocess fails - set FFMPEG to the real ffmpeg.exe.

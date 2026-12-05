@@ -18,6 +18,17 @@ from pathlib import Path
 import numpy as np
 import cv2
 import rlib
+import shots as shots_v2
+
+
+def KIND_WORDS(e):
+    n = e["b"] - e["a"] + 1
+    k, ev = e["kind"], e.get("evidence") or {}
+    if k == "hard":
+        return f"cut (punch-in x{ev['punch_scale']}, same place)" if "punch_scale" in ev else "cut"
+    return {"invert": "invert cut (negative frames, then the new shot)", "flash": f"flash (white peak) {n} f",
+            "dip": f"dip to black {n} f", "dissolve": f"dissolve {n} f", "wipe": f"wipe {n} f",
+            "zoom": f"zoom transition {n} f"}.get(k, f"soft {n} f (other: morph / mask / page - check strip)")
 
 STILL = 1.2      # mean abs diff (0-255, small grey) below this = still frame
 HARD = 0.32      # histogram distance for a hard cut (with adaptive check)
@@ -201,7 +212,11 @@ def main():
     info["frames"] = n
     d, hd = frame_diffs(greys, hists)
     dn = d * (30.0 / fps)          # motion per 1/30 s: still / energy thresholds mean the same at any fps
-    changes = find_cuts(d, hd, fps, hists, greys)
+    # shots.py v2: motion-compensated, kinds tested by models; beat TransNetV2 on the bench (bench/RESULTS.md)
+    det = shots_v2.detect(v)["transitions"]
+    changes = [((e["cut"] if e.get("cut") is not None else (e["a"] + e["b"] + 1) // 2),
+                "hard" if e["a"] == e["b"] else "soft", e["b"] - e["a"] + 1) for e in det]
+    kinds = {c[0]: e for c, e in zip(changes, det)}
     cut_frames = [c[0] for c in changes]
     bounds = [0] + cut_frames + [n]
     shots = []
@@ -264,8 +279,10 @@ def main():
         s["brightness"] = round(float(luma[s["start_f"]:s["end_f"] + 1].mean()), 1)
     trans = []
     for (i, kind, span) in changes:
-        trans.append({"frame": i, "t": round(i / fps, 3), "kind": transition_kind(luma, i, span),
-                      "span_f": span, "tag": "measured frame; kind estimated - confirm on its strip"})
+        e = kinds[i]
+        trans.append({"frame": i, "t": round(i / fps, 3), "kind": KIND_WORDS(e), "first_f": e["a"], "last_f": e["b"],
+                      "span_f": span, "evidence": e.get("evidence"),
+                      "tag": "measured frames; kind measured by model test (shots.py) - still open its strip"})
     # sound
     sound = {"available": False}
     y = rlib.audio_mono(v)
@@ -344,7 +361,7 @@ def write_md(r, path):
          f"- in-shot pops (builds): {nb['in_shot_pops']} ({nb['builds_per_shot']}/shot) - perceived pace = cuts + builds",
          f"- bursts (>=3 changes in 1.5 s) at: {nb['bursts_at_s'] or 'none'}", "",
          "## Energy map (1 char = 1/12 s)", "", "```", r["energy_map"], "```", "",
-         "## Changes", "", "| # | frame | time | kind (estimated) | sound onset |", "|---|---|---|---|---|"]
+         "## Changes", "", "| # | frame | time | kind (model-tested, open the strip) | sound onset |", "|---|---|---|---|---|"]
     for k, t in enumerate(r["transitions"]):
         L.append(f"| {k+1} | {t['frame']} | {t['t']} | {t['kind']} | {t.get('sound_onset_s', '-')} |")
     L += ["", "## Shots", "", "| # | start | len | camera (estimated) | brightness | palette |", "|---|---|---|---|---|---|"]

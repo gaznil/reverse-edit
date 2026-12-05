@@ -61,6 +61,103 @@ for name, fns, bz in [
 EASES["none (linear)"] = (lambda t: t, "0,0,1,1")
 
 
+# ---------- fitter v2 (5 Dec 2026): sub-frame start/end, all families incl. back(s), BIC gap, weights ----------
+def _back_out(c):
+    return lambda t: 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2
+
+
+def _back_in(c):
+    return lambda t: (c + 1) * t ** 3 - c * t ** 2
+
+
+FAMILIES = {k: f for k, (f, _) in EASES.items() if not k.startswith("back")}
+for _c in (1.0, 1.7, 2.5):
+    FAMILIES[f"back.out({_c})"] = _back_out(_c)
+    FAMILIES[f"back.in({_c})"] = _back_in(_c)
+CSS = {k: b for k, (_, b) in EASES.items()}
+CSS["back.out(1.7)"], CSS["back.in(1.7)"] = CSS["back.out"], CSS["back.in"]
+
+
+def fit_v2(v, w=None, step=0.25, gap_needed=6.0, t0_fix=None, t1_fix=None):
+    """Fit one value series (one value per frame). w = per-frame confidence 0..1 (0 = ignore).
+    Returns start/end in fractional frames, ease ranking by BIC, the gap to the runner-up, and whether the best
+    and the runner-up are visually the same curve (max difference < 3% of the move)."""
+    v = np.asarray(v, float)
+    n = len(v)
+    w = np.ones(n) if w is None else np.clip(np.asarray(w, float), 0, 1)
+    ok = w > 0.05
+    idx = np.nonzero(ok)[0]
+    if len(idx) < 5:
+        return None
+    k = max(2, min(4, len(idx) // 6))
+    v0, v1 = float(np.median(v[idx[:k]])), float(np.median(v[idx[-k:]]))
+    rng = v1 - v0
+    if abs(rng) < 1e-9:
+        return None
+    p = (v - v0) / rng
+    i = np.arange(n, dtype=float)
+    hi10 = idx[np.nonzero(p[idx] > 0.1)[0][0]] if (p[idx] > 0.1).any() else n - 1
+    lo90 = idx[np.nonzero(p[idx] < 0.9)[0][-1]] if (p[idx] < 0.9).any() else 0
+    T0 = np.arange(-1.0, hi10 + step, step)
+    if t0_fix is not None:
+        T0 = np.arange(t0_fix - 0.5, t0_fix + 0.75, step)
+    fits = {}
+    ww, pp, ii = w[ok], p[ok], i[ok]
+    # levels are solved per candidate (closed-form weighted least squares: value = a + b * ease(u)), so a move that
+    # ends while the element is invisible, or never settles inside the window, still gets its true from/to
+    Sw, Sp, Spp = ww.sum(), (ww * pp).sum(), (ww * pp * pp).sum()
+    # a level is solved only when the data does not show it at rest (the element was invisible / the window ended)
+    flat = lambda seg: len(seg) >= 2 and np.ptp(seg) < 0.04  # noqa: E731
+    free_a = not flat(pp[:k + 1]) or idx[0] > 2
+    free_b = not flat(pp[-(k + 1):]) or idx[-1] < n - 3
+    for name, f in FAMILIES.items():
+        best = None
+        for t0 in T0:
+            T1 = np.arange(max(t0 + 2, lo90 * 0.5), n + 1 + step, step) if t1_fix is None else \
+                np.arange(max(t0 + 2, t1_fix - 0.5), t1_fix + 0.75, step)
+            if not len(T1):
+                continue
+            F = f(np.clip((ii[None, :] - t0) / (T1[:, None] - t0), 0, 1))
+            Sf, Sff, Sfp = (ww * F).sum(1), (ww * F * F).sum(1), (ww * F * pp).sum(1)
+            if free_a and free_b:
+                den = Sw * Sff - Sf ** 2
+                b = np.where(np.abs(den) > 1e-9, (Sw * Sfp - Sf * Sp) / np.where(np.abs(den) > 1e-9, den, 1), 0)
+                a = (Sp - b * Sf) / Sw
+            elif free_b:
+                a = np.zeros(len(T1))
+                b = Sfp / np.maximum(Sff, 1e-9)
+            elif free_a:                                    # p = a + (1 - a) F
+                g = (ww * (1 - F) * (pp - F)).sum(1)
+                a = g / np.maximum((ww * (1 - F) ** 2).sum(1), 1e-9)
+                b = 1 - a
+            else:
+                a, b = np.zeros(len(T1)), np.ones(len(T1))
+            rss = Spp - 2 * a * Sp - 2 * b * Sfp + a * a * Sw + 2 * a * b * Sf + b * b * Sff
+            # the move must go the measured way, and a solved level may not run off to infinity (3x the seen move)
+            rss = np.where((b > 0.2) & (b < 4) & (a > -3) & (a < 1), rss, np.inf)
+            j = int(np.argmin(rss))
+            if np.isfinite(rss[j]) and (best is None or rss[j] < best[0]):
+                best = (float(max(rss[j], 0)), float(t0), float(T1[j]), float(a[j]), float(b[j]))
+        if best:
+            m = max(1.0, float(ww.sum()))
+            fits[name] = {"bic": m * np.log(max(best[0], 1e-12) / m) + 2 * np.log(m), "t0": best[1], "t1": best[2],
+                          "rms": float(np.sqrt(best[0] / m)), "a": best[3], "b": best[4]}
+    if len(fits) < 2:
+        return None
+    ranked = sorted(fits, key=lambda x: fits[x]["bic"])
+    b, r = fits[ranked[0]], fits[ranked[1]]
+    uu = np.linspace(0, 1, 200)
+    same = float(np.abs(FAMILIES[ranked[0]](uu) - FAMILIES[ranked[1]](uu)).max())
+    gap = r["bic"] - b["bic"]
+    return {"ease": ranked[0], "runner_up": ranked[1], "bic_gap": round(gap, 1),
+            "named": bool(gap >= gap_needed or same < 0.03), "runner_up_max_diff_pct": round(same * 100, 1),
+            "t0": round(b["t0"], 2), "t1": round(b["t1"], 2), "frames": round(b["t1"] - b["t0"], 2),
+            "rms_pct": round(b["rms"] * 100, 2), "from": round(v0 + rng * b["a"], 3),
+            "to": round(v0 + rng * (b["a"] + b["b"]), 3),
+            "css": f"cubic-bezier({CSS.get(ranked[0], 'n/a')})", "fits": {k: fits[k] for k in ranked[:4]},
+            "free_start": bool(free_a), "free_end": bool(free_b)}
+
+
 def bezier(x1, y1, x2, y2, x):
     t = np.linspace(0, 1, 400)
     bx = 3 * (1 - t) ** 2 * t * x1 + 3 * (1 - t) * t ** 2 * x2 + t ** 3

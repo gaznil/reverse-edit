@@ -1,6 +1,6 @@
 ---
 name: reverse-edit
-description: Reverse-engineer any video edit (reel, ad, launch film, motion graphic, explainer) into a frame-exact, measured spec that can be rebuilt in code (HyperFrames, Remotion, GSAP/CSS, After Effects) - cuts and transitions, shot lengths, pace numbers, camera moves, ease curves as GSAP/CSS names, captions and their switching rules, sound sync - then prove the rebuild with the same measurer. Two modes: clone (remake the edit) or learn (extract its style as rules for new work). Use when someone shares a reference video and says "break this down", "how was this made", "copy this style", "match this edit", "reverse engineer", "what easing is this", or before building any video from a reference.
+description: Reverse-engineer any video edit (reel, ad, launch film, motion graphic, explainer) into a frame-exact, measured spec that can be rebuilt in code (HyperFrames, Remotion, GSAP/CSS, After Effects) - cuts and transitions, shot lengths, pace numbers, camera moves, ease curves as GSAP/CSS names, captions and their switching rules, sound sync - then prove the rebuild with the same measurer. Two modes: clone (remake the edit) or learn (extract its style as rules for new work). Use AUTOMATICALLY, without being asked, whenever a reference video (a file, an Instagram/YouTube/TikTok link, "like this", "this style", "ref") comes with any video, reel, edit, preset or Prompt Guy request - measure it before writing or building anything; also when someone says "break this down", "how was this made", "copy this style", "match this edit", "reverse engineer", "what easing is this", and after rendering any edit made from a reference (prove it).
 ---
 
 # reverse-edit
@@ -31,7 +31,8 @@ Both modes measure the same way - only what gets written down and how the result
 python scripts/breakdown.py REF.mp4            # -> REF_breakdown/measured.md, measured.json, sheets/
 ```
 
-It writes frame-exact changes (hard cuts, soft transitions, brightness flips/flashes/dips), shot lengths, the
+It writes frame-exact changes with their KIND tested by models (`scripts/shots.py`: cut, punch-in on the same place,
+invert, flash, dip, dissolve, wipe, zoom, other; first and last frame of each), shot lengths, the
 reference numbers (changes/min, shot-length CV, still share, builds per shot, bursts, hook-vs-body cut rate,
 longest still), an energy map (1 char = 1/12 s), camera per shot (pan %w/s, zoom x, roll, shake, parallax hint),
 palette + brightness per shot, sound onsets and whether changes land on sound more than chance would.
@@ -62,12 +63,20 @@ Open `hook.jpg`, `shots.jpg`, then EVERY strip. Rules that stop the classic mist
 For each move with >= 1.2x scale or >= 10% frame travel, and every move that defines the feel:
 
 ```bash
-python scripts/curve.py REF.mp4 --from 120 --to 150 --roi x,y,w,h --prop y      # x | y | scale | rotate | opacity
-python scripts/curve.py --values 0,3,11,24,...                                    # numbers you read off frames
+python scripts/element.py REF.mp4 --from 120 --to 150 --roi x,y,w,h            # box on the --to frame (settled)
+python scripts/element.py REF.mp4 --from 120 --to 150 --roi x,y,w,h --roi-at 120   # exits: box on the first frame
+python scripts/element.py REF.mp4 --from 120 --to 150 --auto                   # every moving element in the window
+python scripts/curve.py --values 0,3,11,24,...                                 # numbers you read off frames
 ```
 
-It returns start/end frame, duration, t10/t50/t90, overshoot, the shape by the midpoint rule, the 3 closest GSAP eases
-with CSS cubic-bezier, and a free bezier fit. **Two estimators must agree** (named-ease fit + midpoint rule); if they
+`element.py` removes the camera first (every frame registered straight to the reference frame, element excluded),
+tracks the element with contrast-invariant ECC (fades do not break it), reads opacity against a clean background
+plate, and fits EVERY property that moves (x, y, scale, rotate, opacity) with sub-frame start/end, all GSAP families
+including back(s), and a BIC gap: "named" or "family unclear (curves within X%) - use the keyframes". Frames where the
+element is invisible never count for position. On the bench it matches REM fed perfect masks, with no masks and no
+API (bench/RESULTS.md). `curve.py VIDEO --roi ... --prop` is the old tracker; keep it only for `--values`.
+
+It returns start/end frame, duration, from/to, the GSAP ease + CSS cubic-bezier and the runner-up. **Two estimators must agree** (named-ease fit + midpoint rule); if they
 do not, write the keyframes (frame -> value at start, speed peak, end) and mark the ease "not recoverable". Never average
 two disagreeing numbers. Store frames, not seconds: duration = (last - first + 1) / fps.
 
@@ -104,7 +113,10 @@ python scripts/pops.py REBUILD.mp4                       # anything that appears
 ## Files
 
 - `scripts/breakdown.py` - pass 1, all measured numbers + sheets
-- `scripts/curve.py` - ease / keyframe fitting for one move
+- `scripts/shots.py` - cuts + transition kinds (used by breakdown.py; runs alone too)
+- `scripts/element.py` - one element's own motion, camera removed, every property fitted (pass 3)
+- `scripts/curve.py` - ease fitting (`fit_v2`) and `--values` for numbers read by eye
+- `bench/` - the benchmark with known answers, scorers, and RESULTS.md (vs TransNetV2 and REM)
 - `scripts/compare.py` - prove a rebuild (timing score or style check)
 - `scripts/pops.py` - single-frame pop check
 - `references/spec.md` - the SPEC.md template with every field (clone mode)
