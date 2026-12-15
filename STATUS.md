@@ -48,3 +48,5 @@ non-commercial models = ideas only. Keep the repo public-safe (no private names/
 - curve.py --prop scale cannot follow a ~4x zoom (correctly says not recoverable). Fallback that worked: 8 keyframes read by eye (face
   width) -> interpolate -> curve.py --values; both estimators agreed (power2.out). Consider a face/body-size tracker.
 - Windows: if ffmpeg on PATH is a shell wrapper, Python subprocess fails - set FFMPEG to the real ffmpeg.exe.
+
+- 15 Dec 2026 (endless-showreel): shots.py missed 28 of 36 hard cuts in a fast motion-graphics montage (ref r1-arabic-showreel 44-84 s: flat bright 2D/3D clips, ~1 s each). Found by reading every-frame sheets. Fix idea: lower threshold when both sides are flat graphics / check colour-histogram jumps. Until fixed: on graphics montages, confirm cut counts on every-frame sheets.
