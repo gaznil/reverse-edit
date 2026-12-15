@@ -50,3 +50,9 @@ non-commercial models = ideas only. Keep the repo public-safe (no private names/
 - Windows: if ffmpeg on PATH is a shell wrapper, Python subprocess fails - set FFMPEG to the real ffmpeg.exe.
 
 - 15 Dec 2026 (endless-showreel): shots.py missed 28 of 36 hard cuts in a fast motion-graphics montage (ref r1-arabic-showreel 44-84 s: flat bright 2D/3D clips, ~1 s each). Found by reading every-frame sheets. Fix idea: lower threshold when both sides are flat graphics / check colour-histogram jumps. Until fixed: on graphics montages, confirm cut counts on every-frame sheets.
+
+## 15 Dec 2026 - miss found (endless-showreel r10 pink desk)
+breakdown.py/shots.py reported 0 cuts on a soft, shallow-DOF 3D film that has 14 changes (11 hard cuts). A simple
+grey-diff (>4x median and >8) OR colour-histogram Bhattacharyya > 0.35 caught all of them (script:
+prompt-guy/videos/endless-showreel/study/r10/cuts.py). Fast camera moves also trigger it (filter runs of consecutive
+frames). TODO: add this as a fallback pass inside shots.py and re-bench.
