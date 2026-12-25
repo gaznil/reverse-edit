@@ -44,4 +44,4 @@ timing score for copies, a style check for new edits) plus a pop check. CPU only
   have not beaten it. Our misses are mostly elements that move while fading. If you can run REM, use it for hero elements.
 - **OpenMotion / HyperFrames `measure`** is native to HyperFrames compositions; if you rebuild there and your CLI has it,
   use it for paired-cut audits inside the render loop.
-- **onetake** has the richest written craft rules for energy and carry, but is non-commercial: ideas only.
+- **onetake** has the richest written craft rules for energy and carry, but its licence is non-commercial.
