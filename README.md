@@ -73,18 +73,6 @@ light, sound sync and ease curves in one pass, carries the full reading method, 
 Where another tool is better at one thing (REM for per-element tracking on busy footage, TransNetV2 for long dissolves),
 the comparison says so and `references/tools.md` shows how to plug it in.
 
-## Credits
-
-Built after reading every public video-breakdown skill and tool we could find. Ideas we learned from, with thanks:
-[dissect](https://github.com/0xpratzyy/dissect), [OpenMotion](https://github.com/nexu-io/openmotion),
-[REM](https://github.com/sidart10/rem), [onetake](https://github.com/feitangyuan/onetake),
-[motion-video-skill](https://github.com/unclejobs-ai/motion-video-skill),
-[reel-style-clone](https://github.com/mrpaidsocial/mrpaidsocial-video-editor-agent),
-[motiscope](https://github.com/kumarsashank/motiscope), [reanimate](https://github.com/niazmorshed2007/reanimate),
-[simcraft](https://github.com/dotslashsimran/simcraft), [reelmimic](https://github.com/edenfunf/reelmimic),
-[framesmith](https://github.com/Ar9av/framesmith), [rea-video](https://github.com/JuneYaooo/rea-video).
-No code was copied; all scripts here are original.
-
 ## License
 
 MIT. If it saved you a day of scrubbing frames, a star helps others find it.
