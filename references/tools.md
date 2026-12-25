@@ -18,7 +18,7 @@ Check each licence before shipping anything built on it.
 | colour look | ffmpeg `signalstats` + k-means in Lab per shot; LUT extraction tools | various | a grade to match; on recompressed copies treat a LUT as a check, not truth |
 | shot description | ShotVL-3B or any vision model on single frames | various | shot size, angle, lighting words. Never for timing or camera motion |
 
-## Methods worth reading (credited in the README)
+## Methods worth reading
 dissect (frame-exact sheets + rebuild score), OpenMotion recreate (four questions at every change, paired-cut audit),
 onetake (energy map, carry, numeric targets first), motion-video-skill (fps-normalised OpenCV gates on ref AND render),
 reel-style-clone (switching condition, builds vs cuts, once-per-video tricks), motiscope (two estimators or none),
