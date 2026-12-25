@@ -10,7 +10,7 @@ Check each licence before shipping anything built on it.
 | element ease curves on third-party video | REM (`sidart10/rem`) | MIT | per-element masks + tracks with camera motion removed, fits GSAP eases and re-measures your rebuild; masks for third-party video use a paid cloud model (about $0.005/frame) |
 | HyperFrames-native measuring | HyperFrames CLI `measure` (cuts, curve, events, frames --roi) in newer versions | Apache-2.0 | you rebuild in HyperFrames and your CLI version has `measure` |
 | point tracking | OpenCV LK / trackers, EfficientTAM | Apache-2.0 (verify EfficientTAM) | curve.py's template match loses an element that scales or rotates |
-| point tracking (research only) | CoTracker3 | CC-BY-NC | ideas only; not in anything you sell |
+| point tracking (research only) | CoTracker3 | CC-BY-NC | research only; not in anything you sell |
 | burned-in text | PaddleOCR / RapidOCR on changed frames only | Apache-2.0 | counting every word/card; word TIMES come from speech (faster-whisper), not OCR. Tesseract fails on stylised captions |
 | SFX vs music | Demucs stem split, then onsets on the non-music stem | MIT (verify) | the mix hides SFX under music |
 | sound labels | PANNs (sound event detection) or CLAP | MIT / Apache-2.0 | naming cues (whoosh, click, riser) |

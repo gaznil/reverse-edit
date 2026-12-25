@@ -37,8 +37,8 @@ Known: soft-change detector is heuristic (verify on strips); curve.py tracking =
    word -> "run reverse-edit first"). Anyone can register it the same way (see the script's docstring).
 3. Fold in the learn-mode lessons below (--stem no_vocals.wav for sound sync).
 
-Constraints: CPU laptop (Iris Xe, no GPU), Python 3.14 (heavy wheels may need a 3.11/3.12 venv), MIT-compatible only,
-non-commercial models = ideas only. Keep the repo public-safe (no private names/paths).
+Constraints: CPU laptop (Iris Xe, no GPU), Python 3.14 (heavy wheels may need a 3.11/3.12 venv), MIT-compatible only.
+Keep the repo public-safe (no private names/paths).
 
 ## Lessons from a 3-ref learn-mode run (5 Dec 2026) - fold into the scripts
 - Sound sync on the FULL mix said "not proven" on 2 of 3 refs; on a Demucs no-vocals stem it is clearly real (87% vs 57% chance,
