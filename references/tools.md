@@ -17,10 +17,3 @@ Check each licence before shipping anything built on it.
 | beats | BeatNet | verify before use | music-led edits; madmom models are non-commercial |
 | colour look | ffmpeg `signalstats` + k-means in Lab per shot; LUT extraction tools | various | a grade to match; on recompressed copies treat a LUT as a check, not truth |
 | shot description | ShotVL-3B or any vision model on single frames | various | shot size, angle, lighting words. Never for timing or camera motion |
-
-## Methods worth reading
-dissect (frame-exact sheets + rebuild score), OpenMotion recreate (four questions at every change, paired-cut audit),
-onetake (energy map, carry, numeric targets first), motion-video-skill (fps-normalised OpenCV gates on ref AND render),
-reel-style-clone (switching condition, builds vs cuts, once-per-video tricks), motiscope (two estimators or none),
-reanimate (timeline table, what does NOT move), simcraft (zoom vs push-in, chance rate for beat claims),
-reelmimic (fresh reviewer per shot), framesmith (fix order: layout, type, colour, motion).
