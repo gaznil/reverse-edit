@@ -30,6 +30,15 @@ Known: soft-change detector is heuristic (verify on strips); curve.py tracking =
   kit `reel.py ref <reel> REF.mp4` measures refs into reel.json; `reel.py final` runs pops + style check vs every ref by itself
   -> out/proof.txt; AGENTS.md + kit README + motion-library updated; reverse-edit SKILL.md description says "use AUTOMATICALLY".
 
+## Done 31 Dec 2026: "break this down" = everything, checked by a gate
+- New: `flatten.py` (filmed screen -> flat film), `events.py` (in / move / out inventory), `sfx.py` (what each sound is, level over
+  the bed, decay, beat, matching move), `coverage.py` + `references/coverage.md` (31 layers; exit 1 with the list of gaps).
+  Nothing was removed; SKILL.md passes 1-4 and spec.md got the extra steps. Sound measures (attack over the 400 ms before, decay
+  to -30 dB, brightness, stable pitch) follow the method described in Cinetic 3.1's sound guide (MIT); code is our own.
+- Tested on two phone-filmed launch films (26 s and 37 s): both specs PASS, a spec with rows removed FAILS.
+- Known: in a swarm events.py merges everything into full-frame events (use every-frame sheets); `like` in sfx.py is a guess;
+  decay is cut short when the next sound comes; shots.py finds no change in films where every scene morphs (read the sheets).
+
 ## NEXT
 1. Motion: remaining misses = moves hidden by fades (exits), flat backgrounds under a camera move (camera not measurable from
    pixels), scale+fade. Ideas: track the fade and the move jointly as one tween; detect "camera unknown" and say so per property.

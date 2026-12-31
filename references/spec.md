@@ -28,8 +28,9 @@ Texture/grain/blur/glow [s].
 | # | frame | kind | span f | comes from / how | changes | leaves how | edge | carry | sound at frame |
 
 ## 5. Moves (every big or feel-defining move)
-| name | frames (start-end) | trigger (word/beat + why there) | placement | from -> to | ease (GSAP + bezier) |
-overshoot / settle | coupled / NOT moving | hold (what keeps moving) | exit | sound | source tag |
+| name (+ E ids) | in: how it enters + frames | trigger (word/beat + why there) | placement | from -> to | ease (GSAP + bezier) |
+overshoot / settle | coupled / NOT moving | hold (what keeps moving) | out: how it leaves + frames | sound (+ S ids) | tag |
+No empty cells: "none" is an answer. coverage.py needs columns starting with in, ease, hold, out, sound.
 Keyframes for big moves: frame -> value at start, speed peak, end.
 
 ## 6. Systems
@@ -38,11 +39,17 @@ Caption system: entry, hold, exit, emphasis rule, max words per line, position r
 Signature move: ... | Once-per-video tricks: ... | What it avoids: ...
 
 ## 7. Sound map
-| frame | cue (what it sounds like) | tied to which move | level vs voice |
+| S id | frame | cue (what it sounds like) | length | level over bed / voice | tied to which move |
+Music: tempo, beat zero, sections, drop, silences.
 
 ## 8. Rebuild rules
 Copy: target compare.py >= 90.  New edit: pass compare.py --style; keep the language, change the idea;
 match the light, not the hues; one signature move of your own that is in no reference.
+
+## 9. Every layer
+| layer | answer [tag] |   <- one row for every line of references/coverage.md
+
+Sheets read: <every strip, events and sound sheet opened>
 ```
 
 ## Naming moves

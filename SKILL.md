@@ -9,6 +9,10 @@ Measure first, describe second, rebuild third, prove last. A breakdown is only a
 every number in it is **measured** (counted by a script), **estimated** (inferred, confirmed on a strip), **seen**
 (read from frames by eye) or **not recoverable**. Nothing is a guess dressed as a fact.
 
+**"Break this down" always means everything** - how each thing enters, moves, eases, holds and leaves, camera, light, type, effects,
+every sound, music, silence, sync, story - also the parts the request never names. The full list is
+`references/coverage.md`; the breakdown is finished only when `scripts/coverage.py` prints PASS. No building before that.
+
 Needs: Python 3.9+, `numpy`, `opencv-python`; `ffmpeg` on PATH (or `FFMPEG=...`) for sound. No GPU, no API, no account.
 
 ## Two modes - pick one per reference (ask the user when it is not clear)
@@ -25,10 +29,13 @@ Both modes measure the same way - only what gets written down and how the result
 
 ## The four passes
 
-### Pass 1 - Measure (2 minutes, do it before looking closely)
+### Pass 1 - Measure (a few minutes, do it before looking closely)
 
 ```bash
+python scripts/flatten.py REF.mp4 --anchors "F:x,y,x,y,x,y,x,y" [--ui A-B]   # ONLY when REF films a screen; use REF_flat.mp4 from here on
 python scripts/breakdown.py REF.mp4            # -> REF_breakdown/measured.md, measured.json, sheets/
+python scripts/events.py REF.mp4               # -> events.md + sheets/events_NN.jpg: everything that enters, moves, leaves
+python scripts/sfx.py REF.mp4                  # -> sound.md + sound.png: every sound, its kind, level, decay, move (run last)
 ```
 
 It writes frame-exact changes with their KIND tested by models (`scripts/shots.py`: cut, punch-in on the same place,
@@ -43,7 +50,8 @@ Read `measured.md` top to bottom. Note the recompression state: a phone/Instagra
 
 ### Pass 2 - Read the evidence
 
-Open `hook.jpg`, `shots.jpg`, then EVERY strip. Rules that stop the classic mistakes:
+Open `hook.jpg`, `shots.jpg`, EVERY strip and EVERY `events_NN.jpg`, and `sound.png`. A dense section (swarm, montage, particles)
+needs every frame looked at in full-size batches: count the objects, their arrival rate, speed, trail length and path shape. Rules that stop the classic mistakes:
 
 - **Motion is judged only from consecutive frames** (strips, curve.py). A one-frame-per-shot sheet is never motion evidence.
 - **At every change answer four things:** where the new thing comes from and how; what changes during it; how the old
@@ -84,14 +92,19 @@ Camera: trust `breakdown.py`'s per-shot numbers only after checking the strip. Z
 far move at different speeds) look alike in stills; the parallax hint and the strip decide. Never ask a vision model for
 camera motion or timing - they cannot tell zoom from dolly and cannot count frames.
 
-Sound: the onset list gives the frames; `changes landing on a sound` is only meaningful next to its chance rate. Write
+Sound: `sfx.py` says what each sound is like, how far it sits over the music, how fast it dies and which move it answers; its
+`like` column is a guess, so listen or check `sound.png`. The onset list gives the frames; `changes landing on a sound` is only meaningful next to its chance rate. Write
 which clock leads (voice, music or picture) and by how many frames sound leads picture.
 
 ### Pass 4 - Write the spec, rebuild, prove
 
 Write `SPEC.md` with the template in `references/spec.md`: reference numbers, per-shot table, per-move rows, switching
 conditions, carries, sound map, signature + once-per-video flags, what it avoids, feasibility (what code can build, what
-needs real footage or screen recordings).
+needs real footage or screen recordings), and `## 9. Every layer` (one row per line of `references/coverage.md`). Then:
+
+```bash
+python scripts/coverage.py REF_breakdown/       # must print PASS; it lists every event, change, sound and layer you skipped
+```
 
 Rebuild, then prove it with the same measurer:
 
@@ -113,6 +126,10 @@ python scripts/pops.py REBUILD.mp4                       # anything that appears
 ## Files
 
 - `scripts/breakdown.py` - pass 1, all measured numbers + sheets
+- `scripts/flatten.py` - a filmed laptop/TV/monitor -> the film on it, flat
+- `scripts/events.py` - in / move / out inventory of every element
+- `scripts/sfx.py` - sound map: kind, level over the bed, decay, brightness, beat, matching move
+- `scripts/coverage.py` + `references/coverage.md` - the completeness gate and its list of layers
 - `scripts/shots.py` - cuts + transition kinds (used by breakdown.py; runs alone too)
 - `scripts/element.py` - one element's own motion, camera removed, every property fitted (pass 3)
 - `scripts/curve.py` - ease fitting (`fit_v2`) and `--values` for numbers read by eye
