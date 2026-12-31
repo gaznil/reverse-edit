@@ -2,7 +2,7 @@
 
 **Turn any video edit into a frame-exact, measured rebuild spec, then prove your rebuild matches it.**
 
-An Agent Skill (Claude Code, Codex, any agent that reads `SKILL.md`) plus four small Python scripts. Give it a reel, ad,
+An Agent Skill (Claude Code, Codex, any agent that reads `SKILL.md`) plus a set of small Python scripts. Give it a reel, ad,
 launch film or motion graphic and it measures what AI vision models can't: the exact frame of every cut, how long
 every shot holds, how fast the edit breathes, where the camera pushes, which ease curve a move uses (as a GSAP name and
 a CSS cubic-bezier), and whether the cuts really land on the sound or only look like they do.
@@ -56,6 +56,18 @@ python scripts/compare.py ref.mp4 new-edit.mp4 --style   # same style, new scrip
 python scripts/pops.py rebuild.mp4                        # anything that pops in/out with no animation
 ```
 
+### Break down everything, not just the cuts
+
+```bash
+python scripts/flatten.py ref.mp4 --anchors "F:x,y,x,y,x,y,x,y"  # only if ref films a screen: pulls out the flat film
+python scripts/events.py ref.mp4            # everything that enters, moves or leaves, with frames and an ease hint
+python scripts/sfx.py ref.mp4               # every sound: when, how loud, how long, which move it goes with
+python scripts/coverage.py ref_breakdown/   # fails and lists what your spec skipped, across 31 layers
+```
+
+Honest limits: the sound names in `sfx.py` are guesses, so listen before trusting them. Very busy sections come out of
+`events.py` as one entry, and soft 3D films or fast graphics montages can hide cuts, so check those on the frame sheets.
+
 ## The method (in `SKILL.md`)
 
 1. **Measure** before describing (`breakdown.py`).
@@ -63,7 +75,7 @@ python scripts/pops.py rebuild.mp4                        # anything that pops i
    what moves with the hero and what deliberately doesn't; what every element is *for*; and the **switching condition**:
    when a video uses two caption styles, the rule for which one appears *is* the style.
 3. **Measure every big move**: two estimators must agree, or write keyframes and say "not recoverable".
-4. **Write the spec, rebuild, prove**: copy >= 90/100, or a new edit passes `--style` without copying a single cut.
+4. **Write the spec, pass the coverage check, rebuild, prove**: copy >= 90/100, or a new edit passes `--style` without copying a single cut.
    *A reference's cuts are not its style. Keep its language, change its idea.*
 
 ## Compared with the alternatives
