@@ -10,7 +10,7 @@ a CSS cubic-bezier), and whether the cuts really land on the sound or only look 
 Then it checks your copy (or your new edit in the same style) with the **same measurer**, and lists the fixes frame by
 frame: *"change 7 (ref f231): yours lands at f235, move it 4 f earlier."*
 
-CPU only. No GPU, no API key or account needed. `numpy` + `opencv-python` (+ `ffmpeg` for sound).
+CPU only. No GPU, no API key, no account. `numpy` + `opencv-python` (+ `ffmpeg` for sound).
 
 ## Why
 
@@ -62,12 +62,8 @@ python scripts/pops.py rebuild.mp4                        # anything that pops i
 python scripts/flatten.py ref.mp4 --anchors "F:x,y,x,y,x,y,x,y"  # only if ref films a screen: pulls out the flat film
 python scripts/events.py ref.mp4            # everything that enters, moves or leaves, with frames and an ease hint
 python scripts/sfx.py ref.mp4               # every sound: when, how loud, how long, which move it goes with
-python scripts/transcribe.py ref.mp4        # if someone talks: every word with its time and frame
 python scripts/coverage.py ref_breakdown/   # fails and lists what your spec skipped, across 31 layers
 ```
-
-`transcribe.py` is the one optional extra: it runs locally and free with `pip install faster-whisper`. If `ELEVENLABS_API_KEY` is set it uses
-ElevenLabs instead, which uploads the audio and uses your credits; `--local` keeps it on your computer.
 
 Honest limits: the sound names in `sfx.py` are guesses, so listen before trusting them. Very busy sections come out of
 `events.py` as one entry, and soft 3D films or fast graphics montages can hide cuts, so check those on the frame sheets.

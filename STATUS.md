@@ -39,11 +39,6 @@ Known: soft-change detector is heuristic (verify on strips); curve.py tracking =
 - Known: in a swarm events.py merges everything into full-frame events (use every-frame sheets); `like` in sfx.py is a guess;
   decay is cut short when the next sound comes; shots.py finds no change in films where every scene morphs (read the sheets).
 
-## Done 31 Dec 2026: transcribe.py (speech -> words with frames)
-- ElevenLabs scribe_v2 when ELEVENLABS_API_KEY is set, else faster-whisper; no silent engine swap. Tested: local run on a 12 s clip,
-  Scribe path with a saved real reply, bad key, no sound. A live Scribe success is still untested.
-- faster-whisper gets samples, not a path: its own file reader crashes with some PyAV versions (`metadata_errors`).
-
 ## NEXT
 1. Motion: remaining misses = moves hidden by fades (exits), flat backgrounds under a camera move (camera not measurable from
    pixels), scale+fade. Ideas: track the fade and the move jointly as one tween; detect "camera unknown" and say so per property.
