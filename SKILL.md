@@ -48,6 +48,20 @@ frames round every change).
 
 Read `measured.md` top to bottom. Note the recompression state: a phone/Instagram copy -> say "about" on fine numbers.
 
+**Speech (only if the video has talking).** First check for a key without printing it: `[ -n "$ELEVENLABS_API_KEY" ] && echo set`.
+- Prints "set": don't ask, run the script; it uses ElevenLabs. Tell the user in one line that the audio is uploaded there and uses their credits.
+  If the video is private or they object, add `--local`.
+- Otherwise ask once: "Do you have an ElevenLabs API key? It's usually more accurate on accents and mixed languages. If not, I'll use free
+  local faster-whisper." Yes: they set ELEVENLABS_API_KEY themselves, never in the chat, and restart the agent if it can't see it. No: run it as is
+  (`pip install faster-whisper`).
+- If ElevenLabs fails, the script stops and says why. Tell the user and let them choose; don't switch to `--local` silently.
+
+```bash
+python scripts/transcribe.py REF.mp4 [--lang en] [--local]   # -> transcript.md + transcript.json: every line and word with time and frame
+```
+
+Use it to see which words cuts, captions and moves land on. Word times are when a word is SPOKEN; caption times still come from the frames.
+
 ### Pass 2 - Read the evidence
 
 Open `hook.jpg`, `shots.jpg`, EVERY strip and EVERY `events_NN.jpg`, and `sound.png`. A dense section (swarm, montage, particles)
@@ -133,6 +147,7 @@ python scripts/pops.py REBUILD.mp4                       # anything that appears
 - `scripts/flatten.py` - a filmed laptop/TV/monitor -> the film on it, flat
 - `scripts/events.py` - in / move / out inventory of every element
 - `scripts/sfx.py` - sound map: kind, level over the bed, decay, brightness, beat, matching move
+- `scripts/transcribe.py` - speech: every line and word with time and frame (ElevenLabs with a key, else local faster-whisper)
 - `scripts/coverage.py` + `references/coverage.md` - the completeness gate and its list of layers
 - `scripts/shots.py` - cuts + transition kinds (used by breakdown.py; runs alone too)
 - `scripts/element.py` - one element's own motion, camera removed, every property fitted (pass 3)
