@@ -54,6 +54,10 @@ Open `hook.jpg`, `shots.jpg`, EVERY strip and EVERY `events_NN.jpg`, and `sound.
 needs every frame looked at in full-size batches: count the objects, their arrival rate, speed, trail length and path shape. Rules that stop the classic mistakes:
 
 - **Motion is judged only from consecutive frames** (strips, curve.py). A one-frame-per-shot sheet is never motion evidence.
+- **Read EVERY frame once** (numbered sheets of up to 144 small frames), not only the marked changes: rhythm that speeds up, a light that
+  blooms behind an object and order errors only show there. Write in "Sheets read:" that every frame was read.
+- **Split the sound when music and effects overlap** (Demucs, `references/tools.md`): it shows which layer carries the build, where the
+  drums duck, and where they stop altogether.
 - **At every change answer four things:** where the new thing comes from and how; what changes during it; how the old
   thing leaves; the edge type (hard, soft, masked, morph, flash). Describe shapes from the strip, not from a label.
 - **Carry:** name what survives the boundary and keeps moving into the next shot. Nothing survives = a slide change.
